@@ -1,0 +1,27 @@
+package org.pstouch.core
+
+fun main() {
+    val h = UnifiedEditorHistory(Document(1024, 1024), tileSize = 64)
+    h.execute(AddLayer(Layer(id = "r29", name = "Test")))
+    val layer = PixelLayer(1024, 1024)
+    h.attachLayer("r29", layer)
+    val brush = PixelBrush(layer)
+    val settings = BrushSettings(size = 6f, softness = 0.2f)
+    h.beginStroke("r29")
+    brush.segment(10f, 10f, 20f, 20f, 0xff00ff00.toInt(), settings)
+    check(h.endStroke())
+    check(h.historyBytes() < 150_000)
+    val painted = layer.pixel(12, 12)
+    check(painted != 0)
+    check(h.undo())
+    check(layer.pixel(12, 12) == 0)
+    check(h.redo())
+    check(layer.pixel(12, 12) == painted)
+    h.beginStroke("r29")
+    brush.segment(300f, 300f, 320f, 320f, 0xffff0000.toInt(), settings)
+    h.cancelStroke()
+    check(layer.pixel(310, 310) == 0)
+    h.beginStroke("r29")
+    check(!h.endStroke())
+    println("PASS: R29 sparse capture, undo/redo, cancel, empty stroke")
+}
